@@ -1,0 +1,132 @@
+name: kafka-cluster
+
+networks:
+  kafka-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24
+
+volumes:
+  kafka1-data:
+  kafka2-data:
+  kafka3-data:
+
+x-kafka-common: &kafka-common
+  image: apache/kafka:4.3.1
+  restart: unless-stopped
+  networks:
+    - kafka-net
+  environment:
+    # Shared cluster ID - generate with: docker run --rm apache/kafka:4.3.1 bin/kafka-storage.sh random-uuid
+    CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+
+services:
+  kafka1:
+    <<: *kafka-common
+    container_name: kafka1
+    hostname: kafka1
+    ports:
+      - "9092:9092"
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # Sockets the broker binds to inside the container.
+      # PLAINTEXT = client/broker traffic on :9092; CONTROLLER = KRaft metadata raft on :9093.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      # Addresses published to clients so they know how to reach this broker.
+      # Uses the Docker service hostname so other containers can resolve it.
+      # CONTROLLER listener is intentionally omitted — clients never connect to it.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka1:9092
+      # Maps each named listener to a security protocol.
+      # PLAINTEXT:PLAINTEXT = no TLS/auth; CONTROLLER:PLAINTEXT = same for raft.
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      # Tells Kafka which listener name carries KRaft controller (metadata) traffic.
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Listener used for broker-to-broker replication (must match one in KAFKA_LISTENERS).
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+    volumes:
+      - ./node1/server.properties:/opt/kafka/config/kraft/server.properties:ro
+      - kafka1-data:/var/lib/kafka/data
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.11
+
+  kafka2:
+    <<: *kafka-common
+    container_name: kafka2
+    hostname: kafka2
+    ports:
+      - "9093:9092"
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: broker,controller
+      # Sockets the broker binds to inside the container.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      # Addresses published to clients so they know how to reach this broker.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka2:9092
+      # Maps each named listener to a security protocol.
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      # Tells Kafka which listener name carries KRaft controller (metadata) traffic.
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Listener used for broker-to-broker replication.
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+    volumes:
+      - ./node2/server.properties:/opt/kafka/config/kraft/server.properties:ro
+      - kafka2-data:/var/lib/kafka/data
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.12
+
+  kafka3:
+    <<: *kafka-common
+    container_name: kafka3
+    hostname: kafka3
+    ports:
+      - "9094:9092"
+    environment:
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_NODE_ID: 3
+      KAFKA_PROCESS_ROLES: broker,controller
+      # Sockets the broker binds to inside the container.
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      # Addresses published to clients so they know how to reach this broker.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka3:9092
+      # Maps each named listener to a security protocol.
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      # Tells Kafka which listener name carries KRaft controller (metadata) traffic.
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Listener used for broker-to-broker replication.
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:9093,2@kafka2:9093,3@kafka3:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+    volumes:
+      - ./node3/server.properties:/opt/kafka/config/kraft/server.properties:ro
+      - kafka3-data:/var/lib/kafka/data
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.13
