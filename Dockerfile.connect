@@ -1,0 +1,36 @@
+# ── Stage 1: download the Confluent S3 connector ──────────────────────────────
+# Uses a full Ubuntu image so we have apt-get/curl/unzip without modifying
+# the lean apache/kafka runtime image.
+FROM eclipse-temurin:17-jre-noble AS connector-download
+
+ARG S3_CONNECTOR_VERSION=12.1.3
+
+RUN apt-get update && \
+  apt-get install -y --no-install-recommends curl unzip && \
+  rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /plugins && \
+  curl -fsSL \
+  "https://hub-downloads.confluent.io/api/plugins/confluentinc/kafka-connect-s3/versions/${S3_CONNECTOR_VERSION}/confluentinc-kafka-connect-s3-${S3_CONNECTOR_VERSION}.zip" \
+  -o /tmp/s3-connector.zip && \
+  unzip /tmp/s3-connector.zip -d /plugins/ && \
+  rm /tmp/s3-connector.zip
+
+# ── Stage 2: final Kafka Connect image ────────────────────────────────────────
+FROM apache/kafka:4.3.1
+
+USER root
+
+# Copy connector JARs into the plugin path that connect-distributed reads.
+COPY --from=connector-download /plugins /opt/kafka/plugins
+RUN chown -R appuser:appuser /opt/kafka/plugins
+
+USER appuser
+
+# Kafka Connect REST API port
+EXPOSE 8083
+
+# Override the broker entrypoint — run Connect worker instead.
+# The config file path is passed as CMD and can be overridden via compose.
+ENTRYPOINT ["/opt/kafka/bin/connect-distributed.sh"]
+CMD ["/opt/kafka/config/connect-distributed.properties"]

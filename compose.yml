@@ -11,6 +11,7 @@ volumes:
   kafka1-data:
   kafka2-data:
   kafka3-data:
+  minio-data:
 
 x-kafka-common: &kafka-common
   image: apache/kafka:4.3.1
@@ -130,3 +131,73 @@ services:
     networks:
       kafka-net:
         ipv4_address: 10.0.0.13
+
+  # ── MinIO (S3-compatible object storage for backups) ────────────────────────
+  minio:
+    build:
+      context: .
+      dockerfile: Dockerfile.minio
+    container_name: minio
+    hostname: minio
+    ports:
+      - "9000:9000" # S3 API  (used by Kafka Connect)
+      - "9001:9001" # Web console  → http://localhost:9001
+    environment:
+      # Root credentials — also used by Kafka Connect as AWS access keys.
+      MINIO_ROOT_USER: miniominio
+      MINIO_ROOT_PASSWORD: miniominio
+      # Must match s3.region in the connector config.
+      # AWS SDK v2 (used by Confluent S3 connector v12.x) signs requests with this
+      # region; if MinIO's region differs, it returns HTTP 301 on multipart uploads.
+      MINIO_SITE_REGION: us-east-1
+      # Tell MinIO its own public hostname so it does NOT return HTTP 301 when the
+      # connector sends requests with Host: minio:9000.
+      # Without this, MinIO only knows its container IP (10.0.0.20) and treats the
+      # Docker service name "minio" as an unknown host, triggering a redirect.
+      MINIO_SERVER_URL: "http://minio:9000"
+    volumes:
+      - minio-data:/data
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.20
+    restart: unless-stopped
+    healthcheck:
+      # MinIO exposes a dedicated liveness endpoint at /minio/health/live.
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # ── Kafka Connect (runs the S3 Sink / Source connectors) ────────────────────
+  kafka-connect:
+    build:
+      context: .
+      dockerfile: Dockerfile.connect
+    container_name: kafka-connect
+    hostname: kafka-connect
+    ports:
+      - "8083:8083" # REST API for managing connectors
+    depends_on:
+      kafka1:
+        condition: service_started
+      kafka2:
+        condition: service_started
+      kafka3:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    volumes:
+      # Mount the worker config so you can tune it without rebuilding the image.
+      - ./connect/connect-distributed.properties:/opt/kafka/config/connect-distributed.properties:ro
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.21
+    restart: unless-stopped
+    healthcheck:
+      # Connect is ready when its REST API lists connectors without error.
+      test: [ "CMD", "curl", "-f", "http://localhost:8083/connectors" ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
