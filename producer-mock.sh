@@ -9,7 +9,7 @@
 set -euo pipefail
 
 BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP:-kafka1:9092,kafka2:9092,kafka3:9092}"
-TOPIC="${1:-test-topic}"
+TOPIC="${1:-my-topic}"
 START_NUM="${2:-1}"
 END_NUM="${3:-100}"
 

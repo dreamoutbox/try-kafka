@@ -22,6 +22,7 @@ Stop the cluster:
 | | `./down.sh [-v]` | Stop and remove containers (pass `-v` to also remove volumes) |
 | | `./reset.sh` | Remove containers/volumes and start fresh |
 | **Topics** | `./topic-list.sh [--describe]` | List all topics or detailed partition info |
+| | `./topic-info.sh <topic>` | Inspect topic partitions, leaders, offsets, size, configs, and consumer lag |
 | | `./topic-list-messages.sh <topic>` | View all messages in a topic from beginning |
 | **Messaging** | `./producer.sh <topic> [message]` | Interactive or single message producer |
 | | `./producer.sh [topic] --interval [sec]` | Continuously send ISO-8601 timestamps every N seconds (default: 1) |

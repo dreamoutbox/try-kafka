@@ -21,7 +21,7 @@
 set -euo pipefail
 
 BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP:-kafka1:9092,kafka2:9092,kafka3:9092}"
-TOPIC="${1:-test-topic}"
+TOPIC="${1:-my-topic}"
 GROUP_ID="${2:-consumer-group-1}"
 FROM_BEGINNING="${3:-}"
 

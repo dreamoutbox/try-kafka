@@ -40,6 +40,7 @@ Context, architectural decisions, and critical cautions for AI coding agents wor
 | `down.sh [-v]` | Stop and remove cluster containers (optionally remove volumes) |
 | `reset.sh` | Tear down containers/volumes and restart fresh cluster |
 | `topic-list.sh [--describe]` | List or describe Kafka topics |
+| `topic-info.sh <topic>` | Inspect topic partitions, leaders, offsets, size, configs, and consumer lag |
 | `topic-list-messages.sh <topic>` | Display all messages of a topic from beginning |
 | `producer.sh <topic> [msg\|--interval [sec]]` | Interactive, single-message, piped, or interval timestamp producer |
 | `producer-mock.sh <topic> <start> <end>` | Send sequence of mock messages (e.g., 1..100) |
