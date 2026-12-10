@@ -6,25 +6,73 @@ Reference for the broker environment variables configured in `docker-compose.yml
 
 ## Quick Reference
 
-| Env Var | Current Value | Recommended (3-node Local / Prod) |
-|---|---|---|
-| `CLUSTER_ID` | `"MkU3OEVBNTcwNTJENDM2Qk"` | Fresh base64 UUID per cluster |
-| `KAFKA_HEAP_OPTS` | `"-Xms256M -Xmx512M"` | Local (1 GB container): `-Xms256M -Xmx512M` / Prod: `-Xms4G -Xmx6G` |
-| `KAFKA_NODE_ID` | `1` (2, 3 per node) | Unique positive integer per node (`1`, `2`, `3`, ...) |
-| `KAFKA_PROCESS_ROLES` | `broker,controller` | Local: `broker,controller` / Prod: separate `broker` and `controller` nodes |
-| `KAFKA_LISTENERS` | `PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093` | Bind `0.0.0.0` (or private NIC); add `SASL_SSL` in prod |
-| `KAFKA_ADVERTISED_LISTENERS` | `PLAINTEXT://kafka1:9092` | Reachable DNS name/IP of that specific broker (never `0.0.0.0`) |
-| `KAFKA_LISTENER_SECURITY_PROTOCOL_MAP` | `PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT` | Local: `PLAINTEXT` / Prod: `SASL_SSL` (or `SSL`) for all listeners |
-| `KAFKA_CONTROLLER_LISTENER_NAMES` | `CONTROLLER` | Dedicated listener name (`CONTROLLER`) |
-| `KAFKA_INTER_BROKER_LISTENER_NAME` | `PLAINTEXT` | Dedicated internal listener (`INTERNAL` or `PLAINTEXT`) |
-| `KAFKA_CONTROLLER_QUORUM_VOTERS` | `1@kafka1:9093,2@kafka2:9093,3@kafka3:9093` | Odd number of voters: 3 (tolerate 1 down) or 5 (tolerate 2 down) |
-| `KAFKA_LOG_DIRS` | `/var/lib/kafka/data` | Persistent mounted volume path(s); comma-separated disks in prod |
-| `KAFKA_NUM_PARTITIONS` | `3` | Match broker count (or expected max consumer parallelism) |
-| `KAFKA_DEFAULT_REPLICATION_FACTOR` | `3` | `3` (for 3+ broker clusters) |
-| `KAFKA_MIN_INSYNC_REPLICAS` | `2` | `RF - 1` (`2` when `RF = 3`) |
-| `KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR` | `3` | `3` (match `KAFKA_DEFAULT_REPLICATION_FACTOR`) |
-| `KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR` | `3` | `3` (match `KAFKA_DEFAULT_REPLICATION_FACTOR`) |
-| `KAFKA_TRANSACTION_STATE_LOG_MIN_ISR` | `2` | `2` (match `KAFKA_MIN_INSYNC_REPLICAS`) |
+### `CLUSTER_ID`
+- **Current Value**: `"MkU3OEVBNTcwNTJENDM2Qk"`
+- **Recommended (3-node Local / Prod)**: Fresh base64 UUID per cluster
+
+### `KAFKA_HEAP_OPTS`
+- **Current Value**: `"-Xms256M -Xmx512M"`
+- **Recommended (3-node Local / Prod)**: Local (1 GB container): `-Xms256M -Xmx512M` / Prod: `-Xms4G -Xmx6G`
+
+### `KAFKA_NODE_ID`
+- **Current Value**: `1` (2, 3 per node)
+- **Recommended (3-node Local / Prod)**: Unique positive integer per node (`1`, `2`, `3`, ...)
+
+### `KAFKA_PROCESS_ROLES`
+- **Current Value**: `broker,controller`
+- **Recommended (3-node Local / Prod)**: Local: `broker,controller` / Prod: separate `broker` and `controller` nodes
+
+### `KAFKA_LISTENERS`
+- **Current Value**: `PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093`
+- **Recommended (3-node Local / Prod)**: Bind `0.0.0.0` (or private NIC); add `SASL_SSL` in prod
+
+### `KAFKA_ADVERTISED_LISTENERS`
+- **Current Value**: `PLAINTEXT://kafka1:9092`
+- **Recommended (3-node Local / Prod)**: Reachable DNS name/IP of that specific broker (never `0.0.0.0`)
+
+### `KAFKA_LISTENER_SECURITY_PROTOCOL_MAP`
+- **Current Value**: `PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT`
+- **Recommended (3-node Local / Prod)**: Local: `PLAINTEXT` / Prod: `SASL_SSL` (or `SSL`) for all listeners
+
+### `KAFKA_CONTROLLER_LISTENER_NAMES`
+- **Current Value**: `CONTROLLER`
+- **Recommended (3-node Local / Prod)**: Dedicated listener name (`CONTROLLER`)
+
+### `KAFKA_INTER_BROKER_LISTENER_NAME`
+- **Current Value**: `PLAINTEXT`
+- **Recommended (3-node Local / Prod)**: Dedicated internal listener (`INTERNAL` or `PLAINTEXT`)
+
+### `KAFKA_CONTROLLER_QUORUM_VOTERS`
+- **Current Value**: `1@kafka1:9093,2@kafka2:9093,3@kafka3:9093`
+- **Recommended (3-node Local / Prod)**: Odd number of voters: 3 (tolerate 1 down) or 5 (tolerate 2 down)
+
+### `KAFKA_LOG_DIRS`
+- **Current Value**: `/var/lib/kafka/data`
+- **Recommended (3-node Local / Prod)**: Persistent mounted volume path(s); comma-separated disks in prod
+
+### `KAFKA_NUM_PARTITIONS`
+- **Current Value**: `3`
+- **Recommended (3-node Local / Prod)**: Match broker count (or expected max consumer parallelism)
+
+### `KAFKA_DEFAULT_REPLICATION_FACTOR`
+- **Current Value**: `3`
+- **Recommended (3-node Local / Prod)**: `3` (for 3+ broker clusters)
+
+### `KAFKA_MIN_INSYNC_REPLICAS`
+- **Current Value**: `2`
+- **Recommended (3-node Local / Prod)**: `RF - 1` (`2` when `RF = 3`)
+
+### `KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR`
+- **Current Value**: `3`
+- **Recommended (3-node Local / Prod)**: `3` (match `KAFKA_DEFAULT_REPLICATION_FACTOR`)
+
+### `KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR`
+- **Current Value**: `3`
+- **Recommended (3-node Local / Prod)**: `3` (match `KAFKA_DEFAULT_REPLICATION_FACTOR`)
+
+### `KAFKA_TRANSACTION_STATE_LOG_MIN_ISR`
+- **Current Value**: `2`
+- **Recommended (3-node Local / Prod)**: `2` (match `KAFKA_MIN_INSYNC_REPLICAS`)
 
 ---
 

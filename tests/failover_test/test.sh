@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/failover_test.sh - Verify Kafka KRaft quorum failover & recovery behavior.
+# tests/failover_test/test.sh - Verify Kafka KRaft quorum failover & recovery behavior.
 #
 # Scenarios verified:
 #   1. Down kafka1 (2/3 up)         -> producer & consumer still work
@@ -8,13 +8,13 @@
 #   4. Up kafka1   (3/3 up)         -> full cluster; producer & consumer work
 #
 # Usage:
-#   ./tests/failover_test.sh
+#   ./tests/failover_test/test.sh
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=tests/lib.sh
-source "$SCRIPT_DIR/lib.sh"
+# shellcheck source=../lib.sh
+source "$SCRIPT_DIR/../lib.sh"
 
 RUN_ID="$(date +%s)-$$"
 TOPIC="failover-test"
