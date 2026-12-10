@@ -4,7 +4,7 @@
 # Usage:
 #   ./producer-mock.sh [topic] [start_num] [end_num]
 # Example:
-#   ./producer-mock.sh tt 1 100
+#   ./producer-mock.sh my-topic 1 100
 
 set -euo pipefail
 
@@ -14,7 +14,7 @@ START_NUM="${2:-1}"
 END_NUM="${3:-100}"
 
 KAFKA_BIN="/opt/kafka/bin"
-CONTAINER="kafka1"
+CONTAINER="kafka-client"
 
 # Create topic if it doesn't exist
 echo "[*] Ensuring topic '$TOPIC' exists..."

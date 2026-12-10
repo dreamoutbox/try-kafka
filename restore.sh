@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# restore.sh - Restore a Kafka topic from MinIO backup files.
+# restore.sh - Restore a Kafka topic from RustFS backup files.
 #
 # The S3 Sink Connector writes one JSON object per line in files stored at:
 #   kafka-backup/topics/<topic>/partition=<N>/<topic>+<N>+<offset>.json
 #
-# This script downloads those files using `mc` (inside the minio container)
+# This script downloads those files using `rc` (inside the rustfs container)
 # and replays each message value back to Kafka via kafka-console-producer.
 #
 # Usage:
@@ -14,8 +14,8 @@
 set -euo pipefail
 
 BOOTSTRAP="${KAFKA_BOOTSTRAP:-kafka1:9092,kafka2:9092,kafka3:9092}"
-MINIO_CONTAINER="minio"
-KAFKA_CONTAINER="kafka1"
+RUSTFS_CONTAINER="rustfs"
+KAFKA_CONTAINER="kafka-client"
 KAFKA_BIN="/opt/kafka/bin"
 BUCKET="kafka-backup"
 
@@ -41,11 +41,16 @@ if [[ "$DEST" == "$TOPIC" ]]; then
 fi
 
 # ── check backup files exist ───────────────────────────────────────────────────
-FILE_COUNT=$(docker exec "$MINIO_CONTAINER" \
-  mc ls --recursive "local/$BUCKET/topics/$TOPIC/" 2>/dev/null | wc -l || echo 0)
+list_backup_keys() {
+  docker exec "$RUSTFS_CONTAINER" \
+    rc object list --recursive "local/$BUCKET/topics/$TOPIC/" 2>/dev/null \
+    | awk 'NF && $NF !~ /\/$/ {print $NF}'
+}
+
+FILE_COUNT=$(list_backup_keys | wc -l)
 
 if [[ "$FILE_COUNT" -eq 0 ]]; then
-  echo "[✗] No backup files found for topic '$TOPIC' in MinIO."
+  echo "[x] No backup files found for topic '$TOPIC' in RustFS."
   echo "    Run './backup.sh $TOPIC' first and wait for messages to flush."
   echo "    (S3 Sink flushes after 100 messages or 60 seconds, whichever first)"
   exit 1
@@ -71,16 +76,16 @@ docker exec "$KAFKA_CONTAINER" "$KAFKA_BIN/kafka-topics.sh" \
 echo "[*] Replaying messages..."
 TOTAL=0
 
-while IFS= read -r S3_PATH; do
-  [[ -z "$S3_PATH" ]] && continue
+while IFS= read -r S3_KEY; do
+  [[ -z "$S3_KEY" ]] && continue
 
   # Get number of lines in this file (= number of records)
-  LINE_COUNT=$(docker exec "$MINIO_CONTAINER" \
-    mc cat "local/$BUCKET/topics/$TOPIC/$S3_PATH" 2>/dev/null | wc -l)
+  LINE_COUNT=$(docker exec "$RUSTFS_CONTAINER" \
+    rc object show "local/$BUCKET/$S3_KEY" 2>/dev/null | wc -l)
 
   # Extract value field and pipe to producer
-  docker exec "$MINIO_CONTAINER" \
-    mc cat "local/$BUCKET/topics/$TOPIC/$S3_PATH" 2>/dev/null \
+  docker exec "$RUSTFS_CONTAINER" \
+    rc object show "local/$BUCKET/$S3_KEY" 2>/dev/null \
   | python3 -c "
 import sys, json
 for line in sys.stdin:
@@ -101,11 +106,9 @@ for line in sys.stdin:
       --topic "$DEST"
 
   TOTAL=$((TOTAL + LINE_COUNT))
-  echo "    ✓ $S3_PATH ($LINE_COUNT records)"
+  echo "    [ok] $S3_KEY ($LINE_COUNT records)"
 
-done < <(docker exec "$MINIO_CONTAINER" \
-  mc ls --recursive "local/$BUCKET/topics/$TOPIC/" 2>/dev/null \
-  | awk '{print $NF}')
+done < <(list_backup_keys)
 
 echo ""
 echo "[✓] Restore complete. Replayed ~$TOTAL messages into topic '$DEST'."

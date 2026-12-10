@@ -9,7 +9,7 @@ set -euo pipefail
 
 BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP:-kafka1:9092,kafka2:9092,kafka3:9092}"
 KAFKA_BIN="/opt/kafka/bin"
-CONTAINER="kafka1"
+CONTAINER="kafka-client"
 
 ACTION="${1:-}"
 

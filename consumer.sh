@@ -26,7 +26,7 @@ GROUP_ID="${2:-consumer-group-1}"
 FROM_BEGINNING="${3:-}"
 
 KAFKA_BIN="/opt/kafka/bin"
-CONTAINER="kafka1"
+CONTAINER="kafka-client"
 
 EXTRA_ARGS=()
 if [[ "$FROM_BEGINNING" == "--from-beginning" ]]; then

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # backup.sh - Register (or manage) the Kafka Connect S3 Sink Connector
-#             to continuously back up a topic to MinIO.
+#             to continuously back up a topic to RustFS.
 #
 # Usage:
 #   ./backup.sh <topic>               # start backup (register connector)
@@ -54,7 +54,7 @@ esac
 echo "[*] Registering S3 Sink Connector"
 echo "    Connector : $CONNECTOR_NAME"
 echo "    Topic     : $TOPIC"
-echo "    Bucket    : kafka-backup  (MinIO at http://minio:9000)"
+echo "    Bucket    : kafka-backup  (RustFS at http://rustfs:9000)"
 
 HTTP_CODE=$(curl -s -o /tmp/backup-resp.json -w "%{http_code}" \
   -X POST "$CONNECT_URL/connectors" \
@@ -69,12 +69,12 @@ HTTP_CODE=$(curl -s -o /tmp/backup-resp.json -w "%{http_code}" \
 
     "s3.region":                     "us-east-1",
     "s3.bucket.name":                "kafka-backup",
-    "store.url":                     "http://minio:9000",
+    "store.url":                     "http://rustfs:9000",
     "s3.path.style.access.enabled":  "true",
     "s3.part.size":                  "5242880",
     "s3.ssea.name":                  "",
-    "aws.access.key.id":             "miniominio",
-    "aws.secret.access.key":         "miniominio",
+    "aws.access.key.id":             "rustfsrustfs",
+    "aws.secret.access.key":         "rustfsrustfs",
 
     "storage.class":  "io.confluent.connect.s3.storage.S3Storage",
     "format.class":   "io.confluent.connect.s3.format.json.JsonFormat",
@@ -99,11 +99,11 @@ case "$HTTP_CODE" in
     echo "[✓] Connector registered. Backup is now running."
     echo ""
     echo "    Messages from '$TOPIC' are continuously sinked to:"
-    echo "    MinIO → kafka-backup/topics/$TOPIC/..."
+    echo "    RustFS -> kafka-backup/topics/$TOPIC/..."
     echo ""
-    echo "  Check status : ./backup.sh $TOPIC --status"
-    echo "  Stop backup  : ./backup.sh $TOPIC --stop"
-    echo "  MinIO console: http://localhost:9001  (user: miniominio)"
+    echo "  Check status  : ./backup.sh $TOPIC --status"
+    echo "  Stop backup   : ./backup.sh $TOPIC --stop"
+    echo "  RustFS console: http://localhost:9001  (user: rustfsrustfs)"
     ;;
   409)
     echo "[!] Connector '$CONNECTOR_NAME' already exists."

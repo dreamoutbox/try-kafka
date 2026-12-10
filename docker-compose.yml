@@ -11,11 +11,18 @@ volumes:
   kafka1-data:
   kafka2-data:
   kafka3-data:
-  minio-data:
+  rustfs-data:
+
+x-resource-limits: &resource-limits
+  resources:
+    limits:
+      cpus: "1.0"
+      memory: 1G
 
 x-kafka-common: &kafka-common
   image: apache/kafka:4.3.1
   restart: unless-stopped
+  deploy: *resource-limits
   networks:
     - kafka-net
   environment:
@@ -31,6 +38,8 @@ services:
       - "9092:9092"
     environment:
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # Cap JVM heap below the 1G container memory limit (default is -Xmx1G -Xms1G).
+      KAFKA_HEAP_OPTS: "-Xms256M -Xmx512M"
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       # Sockets the broker binds to inside the container.
@@ -70,6 +79,8 @@ services:
       - "9093:9092"
     environment:
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # Cap JVM heap below the 1G container memory limit (default is -Xmx1G -Xms1G).
+      KAFKA_HEAP_OPTS: "-Xms256M -Xmx512M"
       KAFKA_NODE_ID: 2
       KAFKA_PROCESS_ROLES: broker,controller
       # Sockets the broker binds to inside the container.
@@ -105,6 +116,8 @@ services:
       - "9094:9092"
     environment:
       CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # Cap JVM heap below the 1G container memory limit (default is -Xmx1G -Xms1G).
+      KAFKA_HEAP_OPTS: "-Xms256M -Xmx512M"
       KAFKA_NODE_ID: 3
       KAFKA_PROCESS_ROLES: broker,controller
       # Sockets the broker binds to inside the container.
@@ -132,38 +145,35 @@ services:
       kafka-net:
         ipv4_address: 10.0.0.13
 
-  # ── MinIO (S3-compatible object storage for backups) ────────────────────────
-  minio:
-    build:
-      context: .
-      dockerfile: Dockerfile.minio
-    container_name: minio
-    hostname: minio
+  # ── RustFS (S3-compatible object storage for backups) ───────────────────────
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs
+    hostname: rustfs
+    entrypoint: [ "/usr/local/bin/rustfs-entrypoint.sh" ]
+    command: [ "rustfs" ]
     ports:
       - "9000:9000" # S3 API  (used by Kafka Connect)
       - "9001:9001" # Web console  → http://localhost:9001
     environment:
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
       # Root credentials — also used by Kafka Connect as AWS access keys.
-      MINIO_ROOT_USER: miniominio
-      MINIO_ROOT_PASSWORD: miniominio
-      # Must match s3.region in the connector config.
-      # AWS SDK v2 (used by Confluent S3 connector v12.x) signs requests with this
-      # region; if MinIO's region differs, it returns HTTP 301 on multipart uploads.
-      MINIO_SITE_REGION: us-east-1
-      # Tell MinIO its own public hostname so it does NOT return HTTP 301 when the
-      # connector sends requests with Host: minio:9000.
-      # Without this, MinIO only knows its container IP (10.0.0.20) and treats the
-      # Docker service name "minio" as an unknown host, triggering a redirect.
-      MINIO_SERVER_URL: "http://minio:9000"
+      # RustFS requires RUSTFS_SECRET_KEY to be at least 8 bytes.
+      RUSTFS_ACCESS_KEY: rustfsrustfs
+      RUSTFS_SECRET_KEY: rustfsrustfs
     volumes:
-      - minio-data:/data
+      - rustfs-data:/data
+      - ./rustfs/entrypoint.sh:/usr/local/bin/rustfs-entrypoint.sh:ro
+    deploy: *resource-limits
     networks:
       kafka-net:
         ipv4_address: 10.0.0.20
     restart: unless-stopped
     healthcheck:
-      # MinIO exposes a dedicated liveness endpoint at /minio/health/live.
-      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      # RustFS exposes an unauthenticated readiness endpoint at /health/ready.
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/health/ready" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -178,6 +188,9 @@ services:
     hostname: kafka-connect
     ports:
       - "8083:8083" # REST API for managing connectors
+    environment:
+      # Cap JVM heap below the 1G container memory limit (default is -Xmx2G).
+      KAFKA_HEAP_OPTS: "-Xms256M -Xmx512M"
     depends_on:
       kafka1:
         condition: service_started
@@ -185,11 +198,12 @@ services:
         condition: service_started
       kafka3:
         condition: service_started
-      minio:
+      rustfs:
         condition: service_healthy
     volumes:
       # Mount the worker config so you can tune it without rebuilding the image.
       - ./connect/connect-distributed.properties:/opt/kafka/config/connect-distributed.properties:ro
+    deploy: *resource-limits
     networks:
       kafka-net:
         ipv4_address: 10.0.0.21
@@ -201,3 +215,16 @@ services:
       timeout: 5s
       retries: 20
       start_period: 60s
+
+  # ── Kafka Client (dedicated CLI container so scripts work if a broker stops) ─
+  kafka-client:
+    image: apache/kafka:4.3.1
+    container_name: kafka-client
+    hostname: kafka-client
+    init: true
+    entrypoint: [ "sleep", "infinity" ]
+    deploy: *resource-limits
+    networks:
+      kafka-net:
+        ipv4_address: 10.0.0.22
+    restart: unless-stopped

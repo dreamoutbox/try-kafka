@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-COMPOSE_FILE="$(dirname "$0")/compose.yml"
+COMPOSE_FILE="$(dirname "$0")/docker-compose.yml"
 
 echo "[*] Stopping and removing containers..."
 docker compose -f "$COMPOSE_FILE" down

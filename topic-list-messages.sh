@@ -4,7 +4,7 @@
 # Usage:
 #   ./topic-list-messages.sh <topic>
 # Example:
-#   ./topic-list-messages.sh tt
+#   ./topic-list-messages.sh my-topic
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP:-kafka1:9092,kafka2:9092,kafka3:9092}"
 TOPIC="${1:-test-topic}"
 
 KAFKA_BIN="/opt/kafka/bin"
-CONTAINER="kafka1"
+CONTAINER="kafka-client"
 
 echo "[*] Fetching all messages from topic '$TOPIC' (from beginning)..."
 echo "---"
